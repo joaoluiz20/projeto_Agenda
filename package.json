@@ -1,0 +1,20 @@
+{
+  "name": "agenda",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run -w @agenda/shared build && npm run -w @agenda/api build",
+    "typecheck": "npm run -w @agenda/shared typecheck && npm run -w @agenda/api typecheck",
+    "test": "npm run -w @agenda/shared test && npm run -w @agenda/api test",
+    "db:migrate": "npm run -w @agenda/api db:migrate",
+    "db:bootstrap-runtime": "npm run -w @agenda/api db:bootstrap-runtime",
+    "db:seed:dev": "npm run -w @agenda/api db:seed:dev",
+    "dev:api": "npm run -w @agenda/api dev",
+    "dev:web": "npm run -w @agenda/web dev"
+  }
+}
