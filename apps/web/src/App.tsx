@@ -6,6 +6,7 @@ import {
   fetchTenant,
   login,
   logout,
+  register,
   requestPasswordReset,
   type SessionUser
 } from './api';
@@ -14,6 +15,8 @@ const LOGIN_PATH = '/entrar';
 const PANEL_PATH = '/painel';
 const RESET_PATH = '/redefinir-senha';
 const PASSWORD_MIN_LENGTH = 12;
+
+type AuthMode = 'login' | 'register' | 'reset';
 
 const KNOWN_PATHS = new Set([LOGIN_PATH, PANEL_PATH, RESET_PATH]);
 
@@ -76,10 +79,11 @@ function LoginPage() {
   const [tenantName, setTenantName] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [resetMode, setResetMode] = useState(false);
+  const [mode, setMode] = useState<AuthMode>('login');
 
   useEffect(() => {
     let active = true;
@@ -134,8 +138,23 @@ function LoginPage() {
     }
   }
 
-  function toggleResetMode(): void {
-    setResetMode((current) => !current);
+  async function handleRegister(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    setError(null);
+    setNotice(null);
+    setSubmitting(true);
+
+    try {
+      await register(name, email, password);
+      navigate(PANEL_PATH, { replace: true });
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'Não foi possível criar a conta.');
+      setSubmitting(false);
+    }
+  }
+
+  function switchMode(next: AuthMode): void {
+    setMode(next);
     setError(null);
     setNotice(null);
   }
@@ -147,13 +166,15 @@ function LoginPage() {
           <p className="eyebrow">Agenda</p>
           <h1>{tenantName ?? 'Acesso ao painel'}</h1>
           <p className="muted">
-            {resetMode
+            {mode === 'reset'
               ? 'Informe seu e-mail para receber o link de redefinição de senha.'
-              : 'Entre com seu e-mail e senha.'}
+              : mode === 'register'
+                ? 'Crie sua conta para acessar o painel.'
+                : 'Entre com seu e-mail e senha.'}
           </p>
         </header>
 
-        {resetMode ? (
+        {mode === 'reset' ? (
           <form className="form" onSubmit={handleResetRequest} noValidate>
             <label className="field">
               <span>E-mail</span>
@@ -183,8 +204,63 @@ function LoginPage() {
               {submitting ? 'Enviando...' : 'Enviar instruções'}
             </button>
 
-            <button type="button" className="link" onClick={toggleResetMode}>
+            <button type="button" className="link" onClick={() => switchMode('login')}>
               Voltar para o login
+            </button>
+          </form>
+        ) : mode === 'register' ? (
+          <form className="form" onSubmit={handleRegister} noValidate>
+            <label className="field">
+              <span>Nome</span>
+              <input
+                type="text"
+                name="name"
+                autoComplete="name"
+                required
+                minLength={2}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+
+            <label className="field">
+              <span>E-mail</span>
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+
+            <label className="field">
+              <span>Senha</span>
+              <input
+                type="password"
+                name="password"
+                autoComplete="new-password"
+                required
+                minLength={PASSWORD_MIN_LENGTH}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <small className="hint">Mínimo de {PASSWORD_MIN_LENGTH} caracteres.</small>
+            </label>
+
+            {error !== null && (
+              <p className="alert" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button type="submit" className="button" disabled={submitting}>
+              {submitting ? 'Criando conta...' : 'Criar conta'}
+            </button>
+
+            <button type="button" className="link" onClick={() => switchMode('login')}>
+              Já tenho conta
             </button>
           </form>
         ) : (
@@ -229,7 +305,11 @@ function LoginPage() {
               {submitting ? 'Entrando...' : 'Entrar'}
             </button>
 
-            <button type="button" className="link" onClick={toggleResetMode}>
+            <button type="button" className="link" onClick={() => switchMode('register')}>
+              Criar conta
+            </button>
+
+            <button type="button" className="link" onClick={() => switchMode('reset')}>
               Esqueci minha senha
             </button>
           </form>

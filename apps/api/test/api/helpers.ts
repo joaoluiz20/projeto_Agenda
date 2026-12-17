@@ -35,6 +35,7 @@ export function testConfig(): AppConfig {
     PORT: '3000',
     PUBLIC_BASE_DOMAIN: 'test.local',
     DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+    ALLOW_PUBLIC_SIGNUP: 'true',
     COOKIE_SECURE: 'false',
     TRUST_PROXY: 'false'
   });

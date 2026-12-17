@@ -5,13 +5,13 @@
   "type": "module",
   "main": "./dist/index.js",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "db:migrate": "tsx src/db/migrate.ts",
-    "db:bootstrap-runtime": "tsx src/db/bootstrap-runtime.ts",
-    "db:seed:dev": "tsx src/db/seed-dev.ts"
+    "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
+    "db:bootstrap-runtime": "tsx --env-file-if-exists=../../.env src/db/bootstrap-runtime.ts",
+    "db:seed:dev": "tsx --env-file-if-exists=../../.env src/db/seed-dev.ts"
   },
   "dependencies": {
     "@agenda/shared": "*",

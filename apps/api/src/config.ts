@@ -14,6 +14,7 @@ const configSchema = z.object({
   DATABASE_OWNER_URL: z.string().min(1).optional(),
   APP_RUNTIME_PASSWORD: z.string().min(1).optional(),
   DEV_SEED_PASSWORD: z.string().min(1).optional(),
+  ALLOW_PUBLIC_SIGNUP: booleanFlag('false'),
   COOKIE_SECURE: booleanFlag('false'),
   TRUST_PROXY: booleanFlag('false')
 });
@@ -26,6 +27,7 @@ export type AppConfig = {
   databaseOwnerUrl: string | null;
   appRuntimePassword: string | null;
   devSeedPassword: string | null;
+  allowPublicSignup: boolean;
   cookieSecure: boolean;
   trustProxy: boolean;
 };
@@ -48,6 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseOwnerUrl: parsed.data.DATABASE_OWNER_URL ?? null,
     appRuntimePassword: parsed.data.APP_RUNTIME_PASSWORD ?? null,
     devSeedPassword: parsed.data.DEV_SEED_PASSWORD ?? null,
+    allowPublicSignup: parsed.data.ALLOW_PUBLIC_SIGNUP,
     cookieSecure: parsed.data.COOKIE_SECURE,
     trustProxy: parsed.data.TRUST_PROXY
   };

@@ -30,6 +30,19 @@ const loginSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH)
 });
 
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: emailSchema,
+  password: z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, {
+      message: `A senha deve ter entre ${PASSWORD_MIN_LENGTH} e ${PASSWORD_MAX_LENGTH} caracteres.`
+    })
+    .max(PASSWORD_MAX_LENGTH, {
+      message: `A senha deve ter entre ${PASSWORD_MIN_LENGTH} e ${PASSWORD_MAX_LENGTH} caracteres.`
+    })
+});
+
 const passwordResetRequestSchema = z.object({
   email: emailSchema
 });
@@ -210,6 +223,72 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     setSessionCookie(reply, request.server.config, outcome.session.token, outcome.session.expiresAt);
 
     return reply.code(200).send({
+      id: outcome.user.id,
+      name: outcome.user.name,
+      email: outcome.user.email,
+      role: outcome.user.role,
+      permissions: ROLE_PERMISSIONS[outcome.user.role as TenantRole]
+    });
+  });
+
+  app.post('/register', async (request, reply) => {
+    if (!request.server.config.allowPublicSignup) {
+      return reply.code(404).send({ error: 'Não encontrado.' });
+    }
+
+    const parsed = registerSchema.safeParse(request.body);
+
+    if (!parsed.success) {
+      return reply.code(400).send({ error: firstIssue(parsed.error) });
+    }
+
+    const { name, email, password } = parsed.data;
+    const tenant = requireTenant(request);
+    const passwordHash = await hashPassword(password);
+
+    const outcome = await withTenantContext(request.server.db, tenant.id, null, async (trx) => {
+      const existing = await trx
+        .selectFrom('users')
+        .select('id')
+        .where('email', '=', email)
+        .executeTakeFirst();
+
+      if (existing) {
+        return { kind: 'exists' as const };
+      }
+
+      const user = await trx
+        .insertInto('users')
+        .values({
+          tenant_id: tenant.id,
+          email,
+          name,
+          password_hash: passwordHash,
+          role: 'PROFESSIONAL'
+        })
+        .returning(['id', 'name', 'email', 'role'])
+        .executeTakeFirstOrThrow();
+
+      const session = await createSession(trx, tenant.id, user.id);
+
+      await recordAudit(trx, {
+        action: 'auth.register',
+        actorUserId: user.id,
+        targetType: 'user',
+        targetId: user.id,
+        ip: request.ip
+      });
+
+      return { kind: 'ok' as const, session, user };
+    });
+
+    if (outcome.kind === 'exists') {
+      return reply.code(409).send({ error: 'Já existe uma conta com este e-mail.' });
+    }
+
+    setSessionCookie(reply, request.server.config, outcome.session.token, outcome.session.expiresAt);
+
+    return reply.code(201).send({
       id: outcome.user.id,
       name: outcome.user.name,
       email: outcome.user.email,

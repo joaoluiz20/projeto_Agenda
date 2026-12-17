@@ -144,6 +144,13 @@ export function login(email: string, password: string): Promise<SessionUser> {
   });
 }
 
+export function register(name: string, email: string, password: string): Promise<SessionUser> {
+  return apiRequest<SessionUser>('/api/auth/register', {
+    method: 'POST',
+    body: { name, email, password }
+  });
+}
+
 export function logout(): Promise<void> {
   return apiRequest<void>('/api/auth/logout', { method: 'POST' });
 }
